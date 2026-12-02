@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Letter Bazaar — sell words at the letter market</title>
+<style>
+  :root {
+    --ink: #2b2118;
+    --paper: #fdf6e3;
+    --card: #fffaf0;
+    --accent: #b45309;
+    --accent2: #0f766e;
+    --good: #15803d;
+    --bad: #b91c1c;
+    --gold: #d97706;
+    --line: #e7d9b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #f3e9d2; color: var(--ink);
+    font-family: Georgia, 'Times New Roman', serif; }
+  body { min-height: 100vh; }
+  #app { max-width: 1060px; margin: 0 auto; padding: 18px 20px 40px; }
+  header { text-align: center; margin-bottom: 14px; }
+  header h1 { margin: 0; font-size: 52px; letter-spacing: 2px; color: var(--accent); }
+  header h1 span { color: var(--accent2); }
+  header p { margin: 2px 0 0; font-size: 18px; font-style: italic; color: #6b5844; }
+  .card { background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+    padding: 18px 22px; box-shadow: 0 3px 0 var(--line); }
+  .card h2 { margin: 0 0 10px; font-size: 24px; color: var(--accent2); }
+  .twist { background: #fef3c7; border: 2px dashed var(--gold); border-radius: 10px;
+    padding: 12px 16px; font-size: 19px; line-height: 1.45; margin: 12px 0; }
+  .twist b { color: var(--accent); }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; font-size: 17px;
+    line-height: 1.5; margin: 10px 0; }
+  .rules li { list-style: none; }
+  .rules li::before { content: "◆ "; color: var(--gold); }
+  .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 16px; }
+  .mode-btn { font-family: inherit; cursor: pointer; background: #fff; border: 2px solid var(--accent2);
+    border-radius: 12px; padding: 14px 12px; text-align: left; color: var(--ink); }
+  .mode-btn:hover { background: #ecfdf5; }
+  .mode-btn b { display: block; font-size: 20px; color: var(--accent2); margin-bottom: 4px; }
+  .mode-btn span { font-size: 15px; line-height: 1.35; display: block; }
+  #daily-date { white-space: nowrap; }
+  .title-best { text-align: center; font-size: 17px; margin-top: 14px; color: #6b5844; }
+  .small { font-size: 14px; color: #8a7a63; text-align: center; margin-top: 10px; }
+  /* ---- play screen ---- */
+  .scoreboard { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+  .stat { background: var(--card); border: 2px solid var(--line); border-radius: 12px;
+    padding: 10px 12px; text-align: center; }
+  .stat span { display: block; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #8a7a63; }
+  .stat b { font-size: 30px; }
+  #timer.low b { color: var(--bad); }
+  #streak b { color: var(--gold); }
+  .mode-line { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+  .mode-line h2 { margin: 0; font-size: 22px; color: var(--accent2); }
+  .mode-line span { font-size: 15px; color: #8a7a63; }
+  .ticker-label { font-size: 14px; letter-spacing: 1px; text-transform: uppercase; color: #8a7a63; margin: 4px 0 6px; }
+  #ticker { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 14px; }
+  .tick { display: inline-block; background: #fff; border: 1px solid var(--line); border-radius: 6px;
+    padding: 3px 7px; font-size: 15px; font-weight: bold; }
+  .tick b { color: var(--accent); margin-left: 3px; }
+  .tick.surge { background: #fde68a; border-color: var(--gold); animation: pulse 1s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.12); } }
+  #hand { display: flex; gap: 10px; justify-content: center; margin: 14px 0 8px; }
+  .tile { font-family: inherit; width: 72px; height: 84px; font-size: 40px; font-weight: bold;
+    background: linear-gradient(#fffdf5, #fdeecb); border: 2px solid #d9b96a; border-radius: 10px;
+    cursor: pointer; color: var(--ink); position: relative; box-shadow: 0 3px 0 #d9b96a; }
+  .tile:hover { transform: translateY(-3px); }
+  .tile-price { position: absolute; right: 6px; bottom: 4px; font-size: 15px; color: var(--accent); }
+  .tile.used { opacity: 0.35; box-shadow: none; }
+  #current-word { text-align: center; font-size: 34px; letter-spacing: 6px; min-height: 52px;
+    font-weight: bold; cursor: pointer; }
+  #current-word.empty { color: #b3a284; font-size: 22px; letter-spacing: 1px; font-weight: normal; }
+  .actions { display: flex; gap: 10px; justify-content: center; margin: 8px 0 4px; }
+  .actions button { font-family: inherit; font-size: 17px; padding: 9px 18px; border-radius: 9px;
+    border: 2px solid var(--accent2); background: #fff; cursor: pointer; color: var(--ink); }
+  .actions button:hover { background: #ecfdf5; }
+  #sell-btn { background: var(--accent2); color: #fff; font-weight: bold; }
+  #sell-btn:disabled { opacity: 0.45; cursor: default; }
+  .message { min-height: 26px; text-align: center; font-size: 18px; margin: 6px 0; }
+  .message.good { color: var(--good); font-weight: bold; }
+  .message.bad { color: var(--bad); }
+  .message.surge { color: var(--gold); font-weight: bold; }
+  .message.info { color: #6b5844; font-style: italic; }
+  #hint-line { min-height: 22px; text-align: center; font-size: 16px; color: var(--accent2); font-style: italic; }
+  #sold-log { list-style: none; margin: 10px 0 0; padding: 0; font-size: 16px; }
+  #sold-log li { padding: 5px 4px; border-top: 1px dashed var(--line); }
+  .log-good b { color: var(--good); margin-left: 6px; }
+  .log-def { color: #8a7a63; font-style: italic; margin-left: 8px; font-size: 14px; }
+  .log-bad { color: var(--bad); }
+  .log-empty { color: #8a7a63; font-style: italic; }
+  .keys { font-size: 14px; color: #8a7a63; text-align: center; margin-top: 12px; }
+  /* ---- game over ---- */
+  #screen-over { text-align: center; }
+  #final-score { font-size: 84px; color: var(--accent); line-height: 1; margin: 6px 0; }
+  #final-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 16px 0; }
+  #final-stats div { background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 10px; }
+  #final-stats span { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: #8a7a63; }
+  #final-stats b { font-size: 19px; }
+  #final-best { font-size: 20px; color: var(--gold); font-weight: bold; min-height: 26px; }
+  .big-btn { font-family: inherit; font-size: 20px; padding: 12px 28px; border-radius: 10px;
+    border: 2px solid var(--accent2); background: var(--accent2); color: #fff; cursor: pointer; margin: 6px; }
+  .ghost-btn { font-family: inherit; font-size: 17px; padding: 10px 20px; border-radius: 10px;
+    border: 2px solid var(--accent2); background: #fff; cursor: pointer; color: var(--ink); margin: 6px; }
+  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>LETTER <span>BAZAAR</span></h1>
+    <p>Sell words at the letter market — buy low, spell big.</p>
+  </header>
+
+  <!-- Title / how to play -->
+  <section id="screen-title" class="card">
+    <h2>How to Play</h2>
+    <div class="twist">🛍️ <b>The twist: every letter has a live market price.</b> Rare letters (Q, Z, X, J) cost a fortune;
+      common letters (E, A, T) are cheap. Prices tick every few seconds — and a random <b>SURGE</b> doubles one
+      letter's price. Sell your words while the price is right!</div>
+    <ul class="rules">
+      <li>You are dealt a hand of 7 letter tiles. Type letters (or click tiles) to build a word.</li>
+      <li>Press <b>Enter</b> or <b>Sell Word</b> to sell it — you are paid the sum of its letters' prices.</li>
+      <li>Longer words pay a 10% bonus per extra letter; rare letters pay +5 each.</li>
+      <li>Sell words in a row without a miss to build a <b>streak</b> — each streak word pays +25% more, up to triple.</li>
+      <li>Sold tiles are replaced from the bag. A bad word breaks your streak — check the dictionary first!</li>
+      <li>Hand spells nothing? <b>New Hand</b> deals a fresh 7 for 10 points — the streak survives.</li>
+      <li>Backspace takes a letter back, Esc clears the word, Hint shows your longest possible word.</li>
+    </ul>
+    <div class="modes">
+      <button class="mode-btn" data-mode="classic"><b>Classic Market</b><span>10 rounds of 40 seconds. Sell as many words as you can.</span></button>
+      <button class="mode-btn" data-mode="blitz"><b>Blitz Bazaar</b><span>90 seconds, one endless hand. Prices tick twice as fast.</span></button>
+      <button class="mode-btn" data-mode="daily"><b>Daily Challenge</b><span>Same hands and prices for everyone today (<span id="daily-date"></span>). One seed, one shot.</span></button>
+    </div>
+    <p class="title-best" id="title-best"></p>
+    <p class="small"><span id="word-count"></span> words in the Bazaar dictionary · No account, no network — everything runs in this page.</p>
+  </section>
+
+  <!-- Play -->
+  <section id="screen-play" hidden>
+    <div class="mode-line"><h2 id="mode-name">Classic Market</h2><span id="best-line"></span></div>
+    <div class="scoreboard">
+      <div class="stat"><span>Score</span><b id="score">0</b></div>
+      <div class="stat" id="streak"><span>Streak</span><b>—</b></div>
+      <div class="stat"><span>Round</span><b id="round">1 / 10</b></div>
+      <div class="stat" id="timer"><span>Time left</span><b>0:40</b></div>
+    </div>
+    <p class="ticker-label">Live letter prices — gold = surging ×2</p>
+    <div id="ticker"></div>
+    <div id="hand"></div>
+    <div id="current-word" class="empty">Type a word…</div>
+    <div class="actions">
+      <button id="sell-btn">Sell Word ⏎</button>
+      <button id="clear-btn">Clear</button>
+      <button id="shuffle-btn">Shuffle Hand</button>
+      <button id="hint-btn">Hint</button>
+      <button id="redeal-btn">New Hand (−10)</button>
+      <button id="end-round-btn">End Round</button>
+    </div>
+    <p class="message" id="message"></p>
+    <p id="hint-line"></p>
+    <div class="card">
+      <h2>Sold Words</h2>
+      <ul id="sold-log"></ul>
+    </div>
+    <p class="keys">Keyboard: type letters · Enter to sell · Backspace to take back · Esc to clear. Mouse: click tiles to build, click the word to take a letter back.</p>
+  </section>
+
+  <!-- Game over -->
+  <section id="screen-over" class="card" hidden>
+    <h2>The market bell rings — trading is over!</h2>
+    <div id="final-score">0</div>
+    <p id="final-best"></p>
+    <div id="final-stats"></div>
+    <button class="big-btn" id="play-again-btn">Play Again</button>
+    <button class="ghost-btn" id="title-btn">Back to How to Play</button>
+  </section>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
